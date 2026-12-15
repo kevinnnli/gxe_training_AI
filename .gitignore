@@ -1,6 +1,7 @@
 # Data never goes to GitHub: each computer keeps its own copy.
 data/raw/*
 !data/raw/.gitkeep
+!data/raw/README.md
 data/processed/*
 !data/processed/.gitkeep
 

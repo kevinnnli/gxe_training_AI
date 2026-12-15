@@ -6,6 +6,12 @@ We predict how well each maize hybrid will yield at each 2026 field. The competi
 The code is the recipe. The data stays on each computer in `data/raw/`, never on GitHub. Running
 the steps in order trains the models and produces the predictions.
 
+## Step 0: put the data on your computer (before anything else)
+
+The data is **not** on GitHub. Download the organisers' files and copy them into `data/raw/`.
+[`data/raw/README.md`](data/raw/README.md) lists every file, says where to download it and
+which step needs it. Do this once per computer, then run the steps below in order.
+
 ## Pipeline: folders run in this order
 
 | # | Folder | What it does | Status |
@@ -36,7 +42,7 @@ python -m venv .venv
 pip install -r requirements.txt
 ```
 
-Copy the organisers' files into `data/raw/`, keeping their original names. Sub-folders are fine.
+Then do **Step 0** above: copy the organisers' files into `data/raw/` (see [`data/raw/README.md`](data/raw/README.md)).
 
 ## Run
 
