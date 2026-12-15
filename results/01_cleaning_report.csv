@@ -1,0 +1,12 @@
+step,rows
+raw plot rows,203185
+removed: missing Env/hybrid/yield,10211
+removed: yield <= 0,0
+removed: stand count == 0,0
+removed: local checks,0
+removed: > 3 SD from Env mean,1446
+plots kept,191528
+"(Env, hybrid) rows",128051
+Envs,321
+hybrids,6013
+Envs unusable as targets (<10 hybrids or SD 0),0
