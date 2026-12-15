@@ -1,0 +1,15 @@
+# Data never goes to GitHub: each computer keeps its own copy.
+data/raw/*
+!data/raw/.gitkeep
+data/processed/*
+!data/processed/.gitkeep
+
+# Generated outputs (plots, big tables). Small summaries go in results/.
+outputs/*
+!outputs/.gitkeep
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/

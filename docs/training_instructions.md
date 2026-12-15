@@ -1,7 +1,8 @@
 # How our models train
 
-This file is the recipe every model in `src/models/` follows. It starts where the cleaner
-(`src/preprocessing/clean.py`) stops. If code and this file disagree, fix one of them.
+This file is the recipe every model in this repo follows. It starts where the cleaner
+(`01_cleaner/clean.py`) stops. Folders are numbered in pipeline order (see `README.md`).
+If code and this file disagree, fix one of them.
 
 ## 0. Words used here
 
@@ -20,13 +21,13 @@ This file is the recipe every model in `src/models/` follows. It starts where th
 |---|---|---|
 | `1_Training_Trait_Data_2014_2025.csv` | everything | have |
 | `5_Genotype_Data_All_2014_2027_hybrids_2kSites_numeric.txt` | DNA models | have |
-| `1_Submission_Template_2026.csv` | **the cleaner refuses to run without it**; every submission | get from teammate |
-| Training and 2026 meta / soil / weather / EC | G×E models (step 8) | get from teammate |
+| `1_Submission_Template_2026.csv` | every submission (the cleaner skips it if missing) | get from the organisers' Drive |
+| Training and 2026 meta / soil / weather / EC | G×E prediction model (step 8) | get from the organisers' Drive |
 
-## 2. Step 1: clean (already built: `clean.py`)
+## 2. Step 1: clean (built: `01_cleaner/clean.py`)
 
 ```bash
-python src/preprocessing/clean.py
+python 01_cleaner/clean.py
 ```
 
 It drops plots with missing or non-positive yield, plots with 0 plants and local checks. It
@@ -43,11 +44,15 @@ It then averages replicate plots.
 | `Parent1_orig`, `Parent2_orig` | original order; `Parent2_orig` is usually the tester |
 | `Yield_Mg_ha` | raw yield (mean of reps) |
 | `n_reps` | how many plots were averaged |
-| `env_n_hybrids`, `env_yield_sd` | used to skip tiny Envs as targets |
+| `yield_rep_var` | spread between replicate plots (plot noise, used by the G×E analysis) |
+| flowering, height, moisture, test weight | averaged secondary traits, for later steps |
+| `env_n_hybrids`, `env_mean`, `env_sd` | per-Env size and yield level |
+| `z`, `z_usable` | within-Env z-score on all data (for analysis; models recompute it per fold) |
 
-It also writes `data/processed/test_template.parquet`, the 2026 rows with the same name columns.
+It also writes `data/processed/env_info.parquet` (one row per Env: location, planting date,
+mean, SD) and, if the template is present, `data/processed/test_template.parquet`.
 
-## 3. Step 2: build the target (already built: `targets.py`)
+## 3. The target (built: `common/targets.py`)
 
 ```python
 z, keep = within_env_zscore(train)   # z = (yield - Env mean) / Env SD
@@ -69,7 +74,7 @@ The input is a matrix of hybrids × 2,425 SNPs coded 0 / 0.5 / 1.
 4. Standardise each SNP (subtract its mean, divide by its SD).
 
 - **Inside a fold**, compute the missing-value shares, means and SDs from the training hybrids
-  only. `kernel_genomic.py` already does this.
+  only.
 - Using test hybrids' **DNA** is allowed. Using their **yields** is not.
 
 ## 5. Step 4: fit the model
@@ -89,8 +94,8 @@ hy = train.groupby("Hybrid_canon").z.agg(["mean", "size"])
    distance between their SNP rows. `median_d` comes from training hybrids only, once per fold.
 2. Fit: `KernelRidge(alpha=lam, kernel="precomputed").fit(K_train, y_train)`. Larger `lam` means
    more cautious predictions.
-3. The team's `kernel_genomic.py` extends this: it mixes 5 similarity kernels (Gaussian,
-   additive, dominance, shared-parent, same-hybrid) and weights hybrids by `n`.
+3. Possible extension: mix several similarity kernels (Gaussian, additive, dominance,
+   shared-parent) and weight hybrids by `n`. Keep it only if the bench score rises.
 
 ## 6. Step 5: predict
 
@@ -103,7 +108,7 @@ hy = train.groupby("Hybrid_canon").z.agg(["mean", "size"])
 
 ## 7. Step 6: grade
 
-**Bench (`src/evaluation/bench.py`, to add): 8 folds, mostly unseen hybrids, like 2026.**
+**Bench (to add): 8 folds, mostly unseen hybrids, like 2026.**
 
 | Type | Test year | Train on | Extra |
 |---|---|---|---|
@@ -112,11 +117,10 @@ hy = train.groupby("Hybrid_canon").z.agg(["mean", "size"])
 
 - **Score:** the within-Env Pearson r for each Env, averaged over Envs, then averaged over the
   8 folds. This is **OVERALL**.
-- The team's A/B/C folds (`loyo.py`) test 2023–2025, where 99.9% of 2023 and 2025 hybrids were
-  already seen. Keep reporting them and `r_2026w` in `experiment_log.csv`, but **make decisions
-  on OVERALL**.
+- Don't test on 2023 or 2025 without masking: 99.9% of their hybrids were already seen the
+  year before, so the score rewards memorising. **Make decisions on OVERALL.**
 - **Known results** (prototype, OVERALL): parent-average baseline 0.191; DNA ridge about 0.19;
-  Gaussian kernel (`lam=0.3`) **0.246**. `kernel_genomic.py` has not been run on the bench yet.
+  Gaussian kernel (`lam=0.3`) **0.246**.
 
 ## 8. Step 7: decide, then log
 
@@ -128,6 +132,10 @@ hy = train.groupby("Hybrid_canon").z.agg(["mean", "size"])
 Pick settings such as `lam` from the bench, never from the EvalAI leaderboard.
 
 ## 9. Step 8: add the farm (G×E), once the farm files are in
+
+`02_mathematical_model_GXE/` already holds the statistical G×E analysis (variance split, stability,
+AMMI). Its report, `results/02_gxe_report.md`, estimates how much G×E could add. The G×E
+**prediction** model described below goes into the same folder.
 
 The goal is to explain why a hybrid's rank changes from farm to farm. Each step below is kept
 only if OVERALL goes up.
@@ -155,7 +163,7 @@ only if OVERALL goes up.
 1. Retrain on all of 2014–2025 with the chosen settings.
 2. Predict every row of the template.
 3. Convert to Mg/ha.
-4. Write `outputs/submissions/sub_<model>.csv` and run `python src/evaluation/check_submission.py`.
+4. Write `outputs/submissions/sub_<model>.csv` and check it (all template rows, no NA).
 5. The team agrees before anything goes to EvalAI. There are 5 submissions in total.
 
 ## 11. Leakage rules (do not break)
