@@ -13,28 +13,37 @@ The data is **not** on GitHub. Download the organisers' files
 the pipeline:
 
 ```bash
-python 00_data_loader/load_data.py --from <your download folder>
+python run_pipeline.py --from <your download folder>
 ```
 
-This copies the files into `data/raw/`, checks them and tells you which steps can run.
+This copies the files into `data/raw/`, takes an inventory, then runs every step in order.
 
 ## Pipeline: folders run in this order
 
 | # | Folder | What it does | Status |
 |---|---|---|---|
-| 0 | [`00_data_loader/`](00_data_loader/) | Import the raw files, check them, report what can run | ✅ built, tested |
-| 1 | [`01_cleaner/`](01_cleaner/) | Raw plots → one clean row per (field, hybrid) | ✅ built, tested |
-| 2 | [`02_mathematical_model_GXE/`](02_mathematical_model_GXE/) | Statistical G×E: how big G×E is, stability, AMMI. Later also the G×E prediction model | ✅ analysis built, tested |
-| 3 | `03_dna/` | DNA file → numbers per hybrid | planned |
+| 0 | [`00_raw_data/`](00_raw_data/) | Import the raw files, inventory them (found / missing, rows, Envs, mismatches) | ✅ built, tested |
+| 1 | [`01_loaders/`](01_loaders/) | One reader per file type: parse, standardise names and keys, never drop. Key-matching report | ✅ built, tested |
+| 2 | [`02_cleaners/`](02_cleaners/) | 2a yields → one row per (field, hybrid) · 2b DNA → clean SNP matrix · 2c farm → meta, soil, daily weather, EC, one table per field | ✅ built, tested (2c on fake files: **needs the farm files**) |
+| 3 | [`03_mathematical_model_GXE/`](03_mathematical_model_GXE/) | Statistical G×E: how big G×E is, stability, AMMI. Later also the G×E prediction model | ✅ analysis built, tested |
 | 4 | `04_bench/` | 8 practice exams that mimic 2026, plus scoring | planned |
 | 5 | `05_baseline_model/` | DNA-similarity model: one score per hybrid | planned |
-| 6 | `06_farm_features/` | Weather, soil, EC → numbers per field | planned, **needs farm files** |
-| 7 | G×E prediction, in `02_mathematical_model_GXE/` | Baseline + G×E correction per field | planned |
+| 6 | `06_farm_features/` | Daily weather → season summaries (heat, rain, dry spells by growth stage) | planned, **needs farm files** |
+| 7 | G×E prediction, in `03_mathematical_model_GXE/` | Baseline + G×E correction per field | planned |
 | 8 | `08_ranking_report/` | Per-field ranks, stability scores, explanations | planned |
 | 9 | `09_submission/` | Retrain on all years → 2026 file | planned, **needs template** |
 
-Shared helpers used by every step are in `common/` (data loading, file paths, hybrid name
-rules, training target). The full recipe is in [`docs/training_instructions.md`](docs/training_instructions.md).
+Shared helpers used by every step are in `common/`:
+
+- `keys.py`: hybrid / field name rules;
+- `raw_files.py`: the list of organisers' files;
+- `paths.py`: output file names;
+- `targets.py`: the training target;
+- `report.py`: writes `docs/data_report.md`.
+
+The full recipe is in [`docs/training_instructions.md`](docs/training_instructions.md).
+[`docs/data_report.md`](docs/data_report.md) is written by steps 0–2 and records every dropped row
+and every filled value.
 
 ## Setup (once per computer)
 
@@ -53,16 +62,24 @@ Then do **Step 0** above to load the data.
 
 ## Run
 
-Everything, in order (step 0 → 1 → 2 → ...). It stops at the first step that fails:
+Everything, in order (0 → 1 → 2a → 2b → 2c → 3). It stops at the first step that fails:
 
 ```bash
 python run_pipeline.py --from <your download folder>
 ```
 
-Drop `--from` if the data is already in `data/raw/`. Add `--only 1` to run a single step.
-Every step can also be run on its own, e.g. `python 01_cleaner/clean.py`.
+| Option | Effect |
+|---|---|
+| (no `--from`) | the data is already in `data/raw/` |
+| `--only 2b` | run one step |
+| `--until 2c` | stop after the data steps |
+| `--warn-only` | carry on while the 2026 template is still missing |
+| `--spatial` / `--robust` | step 2a options (see `02_cleaners/README.md`) |
 
-Check that the code works (automated tests on small fake data):
+Every step can also be run on its own, e.g. `python 02_cleaners/clean_dna.py`.
+
+Check that the code works (automated tests on small fake data; real-data checks run when the
+files are in `data/raw/`):
 
 ```bash
 python -m pytest tests
@@ -72,10 +89,10 @@ python -m pytest tests
 
 | File | Used by | Have it? |
 |---|---|---|
-| `1_Training_Trait_Data_2014_2025.csv` | steps 1–2 onward | ✅ |
-| `5_Genotype_Data_All_2014_2027_hybrids_2kSites_numeric.txt` | step 3 onward | ✅ |
-| `1_Submission_Template_2026.csv` | step 9 | ❌ |
-| Training + 2026 meta / soil / weather / EC | step 6 onward | ❌ |
+| `1_Training_Trait_Data_2014_2025.csv` | 2a onward | ✅ |
+| `5_Genotype_Data_All_2014_2027_hybrids_2kSites_numeric.txt` | 2b onward | ✅ |
+| `1_Submission_Template_2026.csv` | 2a (template keys), submission | ❌ |
+| Training + 2026 meta / soil / weather (seasons + full year) / EC | 2c onward | ❌ |
 
 ## Rules
 

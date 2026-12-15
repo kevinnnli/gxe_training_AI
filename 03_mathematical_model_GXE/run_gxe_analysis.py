@@ -1,19 +1,19 @@
-"""STEP 2 - Statistical G x E analysis of the cleaned training data.
+"""STEP 3 - Statistical G x E analysis of the cleaned training data.
 
 Answers, from the data alone (no DNA, no weather yet):
-  1. Overall genotype performance       -> outputs/02_gxe/hybrid_stability.csv (mean_perf)
-  2. Environment effects                -> outputs/02_gxe/env_effects.csv
-  3. How big G x E is vs genotype/noise -> results/02_variance_components.csv
+  1. Overall genotype performance       -> outputs/03_gxe/hybrid_stability.csv (mean_perf)
+  2. Environment effects                -> outputs/03_gxe/env_effects.csv
+  3. How big G x E is vs genotype/noise -> results/03_variance_components.csv
   4-5. Consistency and stability        -> hybrid_stability.csv (ge_sd, ecovalence, FW slope)
-  6. Adaptation patterns (AMMI)         -> results/02_ammi_summary.csv + biplots
-Plain-English summary                   -> results/02_gxe_report.md
+  6. Adaptation patterns (AMMI)         -> results/03_ammi_summary.csv + biplots
+Plain-English summary                   -> results/03_gxe_report.md
 
 This is ANALYSIS of 2014-2025 data. Nothing here touches 2026 or is used for predictions yet.
 When these quantities become model inputs, the functions in gxe_stats.py are re-run inside
 each validation fold on training years only.
 
 Usage:
-    python 02_mathematical_model_GXE/run_gxe_analysis.py
+    python 03_mathematical_model_GXE/run_gxe_analysis.py
 """
 from __future__ import annotations
 
@@ -30,9 +30,10 @@ import matplotlib.pyplot as plt  # noqa: E402
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import gxe_stats as gx  # noqa: E402
-from common.paths import ENV_INFO, OUTPUTS_DIR, RESULTS_DIR, TRAIN_CLEAN  # noqa: E402
+from common.paths import ENV_TRIAL_INFO, OUTPUTS_DIR, PROCESSED_DIR, RESULTS_DIR, YIELD_CLEAN  # noqa: E402
+from common.targets import within_env_zscore  # noqa: E402
 
-OUT = OUTPUTS_DIR / "02_gxe"
+OUT = OUTPUTS_DIR / "03_gxe"
 
 
 def biplot(env_scores: pd.DataFrame, hyb_scores: pd.DataFrame, year: int, path: Path) -> None:
@@ -54,9 +55,18 @@ def biplot(env_scores: pd.DataFrame, hyb_scores: pd.DataFrame, year: int, path: 
     plt.close(fig)
 
 
+def load_with_target() -> pd.DataFrame:
+    """yield_clean (step 2a) + the within-Env z target. z only uses the Env's own yields."""
+    df = pd.read_parquet(PROCESSED_DIR / YIELD_CLEAN)
+    df["Year"] = df["Year"].astype(int)
+    z, keep = within_env_zscore(df)
+    df["z"] = z
+    df["env_sd"] = df.groupby("Env")["Yield_Mg_ha"].transform("std")
+    return df[keep].copy()
+
+
 def main() -> None:
-    df = pd.read_parquet(TRAIN_CLEAN)
-    df = df[df["z_usable"]].copy()
+    df = load_with_target()
     OUT.mkdir(parents=True, exist_ok=True)
     RESULTS_DIR.mkdir(exist_ok=True)
 
@@ -64,7 +74,7 @@ def main() -> None:
     vc = [{"year": y, **gx.variance_components(d)} for y, d in df.groupby("Year")]
     vc.append({"year": "all", **gx.variance_components(df)})
     vc = pd.DataFrame(vc)
-    vc.round(4).to_csv(RESULTS_DIR / "02_variance_components.csv", index=False)
+    vc.round(4).to_csv(RESULTS_DIR / "03_variance_components.csv", index=False)
     print("Variance components (z scale):")
     print(vc[["year", "envs", "hybrids", "fill", "share_G", "share_GE", "share_noise",
               "ceiling_G", "ceiling_G_GE"]].round(3).to_string(index=False))
@@ -75,7 +85,7 @@ def main() -> None:
     print(f"\nHybrid stability table: {len(st):,} hybrids -> {OUT / 'hybrid_stability.csv'}")
 
     # 2. Environment effects
-    env = pd.read_parquet(ENV_INFO).set_index("Env").join(gx.env_effects(df).drop(columns="n_hybrids"))
+    env = pd.read_parquet(PROCESSED_DIR / ENV_TRIAL_INFO).set_index("Env").join(gx.env_effects(df).drop(columns="n_hybrids"))
     env.to_csv(OUT / "env_effects.csv", float_format="%.4f")
 
     # 6. AMMI per year
@@ -86,12 +96,12 @@ def main() -> None:
         env_s.round(4).to_csv(OUT / f"ammi_env_scores_{y}.csv")
         biplot(env_s, hyb_s, y, OUT / f"ammi_biplot_{y}.png")
     am = pd.DataFrame(rows)
-    am.round(4).to_csv(RESULTS_DIR / "02_ammi_summary.csv", index=False)
+    am.round(4).to_csv(RESULTS_DIR / "03_ammi_summary.csv", index=False)
     print("\nAMMI per year:")
     print(am.round(3).to_string(index=False))
 
     write_report(vc, st, env, am)
-    print(f"\nReport -> {RESULTS_DIR / '02_gxe_report.md'}")
+    print(f"\nReport -> {RESULTS_DIR / '03_gxe_report.md'}")
 
 
 def write_report(vc: pd.DataFrame, st: pd.DataFrame, env: pd.DataFrame, am: pd.DataFrame) -> None:
@@ -101,9 +111,9 @@ def write_report(vc: pd.DataFrame, st: pd.DataFrame, env: pd.DataFrame, am: pd.D
     stable_top = st[(st.n_envs >= 10)].nsmallest(1, "rank_lam0")
     worst_env = env.dropna(subset=["representativeness"]).nsmallest(5, "representativeness")
     lines = [
-        "# Step 2 - G x E analysis report",
+        "# Step 3 - G x E analysis report",
         "",
-        "Generated by `02_mathematical_model_GXE/run_gxe_analysis.py` from 2014-2025 training data.",
+        "Generated by `03_mathematical_model_GXE/run_gxe_analysis.py` from 2014-2025 training data.",
         "All numbers are on the within-field z scale (what the competition scores).",
         "",
         "## How big is G x E?",
@@ -133,11 +143,11 @@ def write_report(vc: pd.DataFrame, st: pd.DataFrame, env: pd.DataFrame, am: pd.D
         "",
         "| Env | representativeness | hybrids |",
         "|---|---|---|",
-        *[f"| {e} | {r.representativeness:.2f} | {int(r.n_hybrids)} |" for e, r in worst_env.iterrows()],
+        *[f"| {e} | {r.representativeness:.2f} | {int(r.env_n_hybrids)} |" for e, r in worst_env.iterrows()],
         "",
         "## Hybrid stability table",
         "",
-        f"`outputs/02_gxe/hybrid_stability.csv`: {len(st):,} hybrids with performance (shrunk), its",
+        f"`outputs/03_gxe/hybrid_stability.csv`: {len(st):,} hybrids with performance (shrunk), its",
         "uncertainty, G x E spread, ecovalence, Finlay-Wilkinson slope, stability scores",
         "S = mean_perf - lambda x ge_sd for lambda = 0, 0.5, 1, and a plain-English profile.",
     ]
@@ -145,7 +155,7 @@ def write_report(vc: pd.DataFrame, st: pd.DataFrame, env: pd.DataFrame, am: pd.D
         h = stable_top.index[0]
         r = stable_top.iloc[0]
         lines += ["", f"Example: top hybrid with >= 10 fields is **{h}** ({int(r.n_envs)} fields): {r.profile}."]
-    (RESULTS_DIR / "02_gxe_report.md").write_text("\n".join(lines) + "\n")
+    (RESULTS_DIR / "03_gxe_report.md").write_text("\n".join(lines) + "\n")
 
 
 if __name__ == "__main__":

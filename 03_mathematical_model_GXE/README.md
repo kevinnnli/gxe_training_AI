@@ -1,8 +1,9 @@
-# Step 2: Mathematical G×E model
+# Step 3: Mathematical G×E model
 
-**Input:** `data/processed/train_clean.parquet` and `env_info.parquet` from step 1.
+**Input:** `data/processed/yield_clean.parquet` and `env_trial_info.parquet` from step 2a. The within-field
+z-score target is computed here (`common/targets.py`).
 
-**Run:** `python 02_mathematical_model_GXE/run_gxe_analysis.py` (about 20 s)
+**Run:** `python 03_mathematical_model_GXE/run_gxe_analysis.py` (about 20 s)
 
 ## The model
 
@@ -38,7 +39,7 @@ Most analysis uses the within-field z-score, because that's the scale the compet
 | GGE biplot | not built | Shows the same information as the AMMI biplots, so it adds nothing here |
 | PCA, factor-analytic model | next stages | They need DNA (step 3) and weather (step 6) to predict new hybrids at new fields |
 
-## Results on 2014–2025 (`results/02_gxe_report.md`)
+## Results on 2014–2025 (`results/03_gxe_report.md`)
 
 - **Within-field variance:** about 27% genotype, 13% G×E and 60% plot noise (per-year medians).
 - **Best possible r:**
@@ -55,12 +56,12 @@ Most analysis uses the within-field z-score, because that's the scale the compet
 
 | File | Content |
 |---|---|
-| `results/02_variance_components.csv` | G / G×E / noise split per year (tracked) |
-| `results/02_ammi_summary.csv` | AMMI fit, noise baseline and held-out test per year (tracked) |
-| `results/02_gxe_report.md` | plain-English summary (tracked) |
-| `outputs/02_gxe/hybrid_stability.csv` | 6,013 hybrids: performance, uncertainty, stability, ranks, profile |
-| `outputs/02_gxe/env_effects.csv` | 321 fields: effect, spread, representativeness, planting date |
-| `outputs/02_gxe/ammi_biplot_<year>.png`, `ammi_env_scores_<year>.csv` | which fields behave alike |
+| `results/03_variance_components.csv` | G / G×E / noise split per year (tracked) |
+| `results/03_ammi_summary.csv` | AMMI fit, noise baseline and held-out test per year (tracked) |
+| `results/03_gxe_report.md` | plain-English summary (tracked) |
+| `outputs/03_gxe/hybrid_stability.csv` | 6,013 hybrids: performance, uncertainty, stability, ranks, profile |
+| `outputs/03_gxe/env_effects.csv` | 321 fields: effect, spread, representativeness, planting date |
+| `outputs/03_gxe/ammi_biplot_<year>.png`, `ammi_env_scores_<year>.csv` | which fields behave alike |
 
 ## Leakage note
 

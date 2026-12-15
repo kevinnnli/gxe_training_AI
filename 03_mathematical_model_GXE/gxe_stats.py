@@ -11,7 +11,8 @@ The model behind everything here:
     (GE)_ij: how much hybrid i does better/worse than expected in field j
     e_ij   : plot-to-plot noise (measured from replicate plots)
 
-Input: one row per (Env, hybrid), as written by 01_cleaner/clean.py.
+Input: one row per (Env, hybrid) from yield_clean.parquet (02_cleaners/clean_yield.py),
+plus z and env_sd added by run_gxe_analysis.load_with_target().
 Most functions work on the within-Env z-score, because the competition only scores the
 ranking inside each Env; on that scale differences in field level and field spread vanish.
 """
