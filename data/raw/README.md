@@ -13,7 +13,13 @@ https://drive.google.com/drive/folders/1IQ3zoxBuuSP9KBYbH5dxicEjovyDtpsu
 
 ## 2. Copy them here
 
-Keep the original file names. Sub-folders such as `Training_Data/` and `Testing_Data/` are
+Easiest: let step 0 do it. It copies the right files from your download folder and checks them:
+
+```bash
+python 00_data_loader/load_data.py --from <your download folder>
+```
+
+Or copy them by hand. Keep the original file names. Sub-folders such as `Training_Data/` and `Testing_Data/` are
 fine: the code searches by name.
 
 | File | Used by step | Needed? |
@@ -50,8 +56,8 @@ data/raw/
 Every change (cleaning, filtering) happens in code, so every computer gets the same result.
 Processed data is written to `data/processed/`, which Git also ignores.
 
-## 4. Then run step 1
+## 4. Then run the pipeline
 
 ```bash
-python 01_cleaner/clean.py
+python run_pipeline.py
 ```

@@ -8,14 +8,21 @@ the steps in order trains the models and produces the predictions.
 
 ## Step 0: put the data on your computer (before anything else)
 
-The data is **not** on GitHub. Download the organisers' files and copy them into `data/raw/`.
-[`data/raw/README.md`](data/raw/README.md) lists every file, says where to download it and
-which step needs it. Do this once per computer, then run the steps below in order.
+The data is **not** on GitHub. Download the organisers' files
+([`data/raw/README.md`](data/raw/README.md) has the link and the file list), then hand them to
+the pipeline:
+
+```bash
+python 00_data_loader/load_data.py --from <your download folder>
+```
+
+This copies the files into `data/raw/`, checks them and tells you which steps can run.
 
 ## Pipeline: folders run in this order
 
 | # | Folder | What it does | Status |
 |---|---|---|---|
+| 0 | [`00_data_loader/`](00_data_loader/) | Import the raw files, check them, report what can run | ✅ built, tested |
 | 1 | [`01_cleaner/`](01_cleaner/) | Raw plots → one clean row per (field, hybrid) | ✅ built, tested |
 | 2 | [`02_mathematical_model_GXE/`](02_mathematical_model_GXE/) | Statistical G×E: how big G×E is, stability, AMMI. Later also the G×E prediction model | ✅ analysis built, tested |
 | 3 | `03_dna/` | DNA file → numbers per hybrid | planned |
@@ -26,8 +33,8 @@ which step needs it. Do this once per computer, then run the steps below in orde
 | 8 | `08_ranking_report/` | Per-field ranks, stability scores, explanations | planned |
 | 9 | `09_submission/` | Retrain on all years → 2026 file | planned, **needs template** |
 
-Shared helpers used by every step are in `common/` (file paths, hybrid name rules, training
-target). The full recipe is in [`docs/training_instructions.md`](docs/training_instructions.md).
+Shared helpers used by every step are in `common/` (data loading, file paths, hybrid name
+rules, training target). The full recipe is in [`docs/training_instructions.md`](docs/training_instructions.md).
 
 ## Setup (once per computer)
 
@@ -42,13 +49,22 @@ python -m venv .venv
 pip install -r requirements.txt
 ```
 
-Then do **Step 0** above: copy the organisers' files into `data/raw/` (see [`data/raw/README.md`](data/raw/README.md)).
+Then do **Step 0** above to load the data.
 
 ## Run
 
+Everything, in order (step 0 → 1 → 2 → ...). It stops at the first step that fails:
+
 ```bash
-python 01_cleaner/clean.py
-python 02_mathematical_model_GXE/run_gxe_analysis.py
+python run_pipeline.py --from <your download folder>
+```
+
+Drop `--from` if the data is already in `data/raw/`. Add `--only 1` to run a single step.
+Every step can also be run on its own, e.g. `python 01_cleaner/clean.py`.
+
+Check that the code works (automated tests on small fake data):
+
+```bash
 python -m pytest tests
 ```
 

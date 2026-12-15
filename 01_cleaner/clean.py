@@ -36,7 +36,8 @@ import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from common.names import canonical_hybrid, split_parents  # noqa: E402
-from common.paths import PROCESSED_DIR, RAW_DIR, RESULTS_DIR, find_raw_file  # noqa: E402
+from common.data import load_trait, path_of  # noqa: E402
+from common.paths import PROCESSED_DIR, RAW_DIR, RESULTS_DIR  # noqa: E402
 from common.targets import within_env_zscore  # noqa: E402
 
 OUTLIER_SD = 3.0
@@ -148,9 +149,8 @@ def main() -> None:
     ap.add_argument("--out-dir", type=Path, default=PROCESSED_DIR)
     args = ap.parse_args()
 
-    trait_path = find_raw_file("*Training_Trait_Data*.csv", args.raw_dir)
-    print(f"Reading {trait_path.name} ...")
-    raw = pd.read_csv(trait_path, low_memory=False)
+    print(f"Reading {path_of('trait', args.raw_dir).name} ...")
+    raw = load_trait(args.raw_dir)          # step 0's loader: also checks the columns
 
     plots, removed = clean_plots(raw)
     cells = collapse_reps(plots)
@@ -160,7 +160,7 @@ def main() -> None:
     cells.to_parquet(args.out_dir / "train_clean.parquet", index=False)
     envs.to_parquet(args.out_dir / "env_info.parquet", index=False)
 
-    tmpl_path = find_raw_file("*Submission_Template_2026*.csv", args.raw_dir, required=False)
+    tmpl_path = path_of("template", args.raw_dir, required=False)
     if tmpl_path is not None:
         tmpl = add_name_columns(pd.read_csv(tmpl_path))
         tmpl.to_parquet(args.out_dir / "test_template.parquet", index=False)
