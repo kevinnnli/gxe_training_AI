@@ -1,9 +1,9 @@
-# Step 3: Mathematical G×E model
+# Step 6: Mathematical G×E model
 
 **Input:** `data/processed/yield_clean.parquet` and `env_trial_info.parquet` from step 2a. The within-field
-z-score target is computed here (`common/targets.py`).
+z-score target comes from `common/targets.py` (the same `z` that step 3 chose).
 
-**Run:** `python 03_mathematical_model_GXE/run_gxe_analysis.py` (about 20 s)
+**Run:** `python 06_mathematical_model_GXE/run_gxe_analysis.py` (about 20 s)
 
 ## The model
 
@@ -37,9 +37,9 @@ Most analysis uses the within-field z-score, because that's the scale the compet
 | Uncertainty | `perf_se`, the standard error of the shrunk mean | Larger for hybrids seen in few fields |
 | Adaptation (AMMI) | AMMI per year with missing cells filled by EM-SVD; biplots | Classic AMMI needs a full table, so it runs on each year's well-filled part |
 | GGE biplot | not built | Shows the same information as the AMMI biplots, so it adds nothing here |
-| PCA, factor-analytic model | next stages | They need DNA (step 3) and weather (step 6) to predict new hybrids at new fields |
+| PCA, factor-analytic model | next stages | They need DNA and weather features (step 5) to predict new hybrids at new fields |
 
-## Results on 2014–2025 (`results/03_gxe_report.md`)
+## Results on 2014–2025 (`results/06_gxe_report.md`)
 
 - **Within-field variance:** about 27% genotype, 13% G×E and 60% plot noise (per-year medians).
 - **Best possible r:**
@@ -56,12 +56,12 @@ Most analysis uses the within-field z-score, because that's the scale the compet
 
 | File | Content |
 |---|---|
-| `results/03_variance_components.csv` | G / G×E / noise split per year (tracked) |
-| `results/03_ammi_summary.csv` | AMMI fit, noise baseline and held-out test per year (tracked) |
-| `results/03_gxe_report.md` | plain-English summary (tracked) |
-| `outputs/03_gxe/hybrid_stability.csv` | 6,013 hybrids: performance, uncertainty, stability, ranks, profile |
-| `outputs/03_gxe/env_effects.csv` | 321 fields: effect, spread, representativeness, planting date |
-| `outputs/03_gxe/ammi_biplot_<year>.png`, `ammi_env_scores_<year>.csv` | which fields behave alike |
+| `results/06_variance_components.csv` | G / G×E / noise split per year (tracked) |
+| `results/06_ammi_summary.csv` | AMMI fit, noise baseline and held-out test per year (tracked) |
+| `results/06_gxe_report.md` | plain-English summary (tracked) |
+| `outputs/06_gxe/hybrid_stability.csv` | 6,013 hybrids: performance, uncertainty, stability, ranks, profile |
+| `outputs/06_gxe/env_effects.csv` | 321 fields: effect, spread, representativeness, planting date |
+| `outputs/06_gxe/ammi_biplot_<year>.png`, `ammi_env_scores_<year>.csv` | which fields behave alike |
 
 ## Leakage note
 
@@ -72,8 +72,8 @@ years only.
 ## Next, in this folder: the G×E prediction model
 
 It's a factor-analytic model, `GE_ij ≈ λ_i · f_j`:
-- the hybrid sensitivities `λ_i` are predicted from DNA (step 3);
-- the field profiles `f_j` are predicted from weather and soil (step 6).
+- the hybrid sensitivities `λ_i` are predicted from DNA (step 5a features);
+- the field profiles `f_j` are predicted from weather and soil (step 5b features).
 
-It's fitted on the baseline model's errors (step 5) and kept only if the bench score (step 4)
+It's fitted on the baseline model's errors (the Gaussian DNA model) and kept only if the bench score (step 4)
 goes up.

@@ -43,7 +43,7 @@ farm (2c). The folder READMEs list every rule. What the models use:
 
 Every count is in `docs/data_report.md`.
 
-## 3. The target (built: `common/targets.py`)
+## 3. The target (built: `03_target/targets.py`, on top of `common/targets.py`)
 
 ```python
 z, keep = within_env_zscore(train)   # z = (yield - Env mean) / Env SD
@@ -118,8 +118,8 @@ Pick settings such as `lam` from the bench, never from the EvalAI leaderboard.
 
 ## 9. Add the farm (G×E), once the farm files are in
 
-`03_mathematical_model_GXE/` already holds the statistical G×E analysis (variance split, stability,
-AMMI). Its report, `results/03_gxe_report.md`, estimates how much G×E could add. The G×E
+`06_mathematical_model_GXE/` already holds the statistical G×E analysis (variance split, stability,
+AMMI). Its report, `results/06_gxe_report.md`, estimates how much G×E could add. The G×E
 **prediction** model described below goes into the same folder.
 
 The goal is to explain why a hybrid's rank changes from farm to farm. Each step below is kept

@@ -25,20 +25,21 @@ This copies the files into `data/raw/`, takes an inventory, then runs every step
 | 0 | [`00_raw_data/`](00_raw_data/) | Import the raw files, inventory them (found / missing, rows, Envs, mismatches) | ✅ built, tested |
 | 1 | [`01_loaders/`](01_loaders/) | One reader per file type: parse, standardise names and keys, never drop. Key-matching report | ✅ built, tested |
 | 2 | [`02_cleaners/`](02_cleaners/) | 2a yields → one row per (field, hybrid) · 2b DNA → clean SNP matrix · 2c farm → meta, soil, daily weather, EC, one table per field | ✅ built, tested (2c on fake files: **needs the farm files**) |
-| 3 | [`03_mathematical_model_GXE/`](03_mathematical_model_GXE/) | Statistical G×E: how big G×E is, stability, AMMI. Later also the G×E prediction model | ✅ analysis built, tested |
-| 4 | `04_bench/` | 8 practice exams that mimic 2026, plus scoring | planned |
-| 5 | `05_baseline_model/` | DNA-similarity model: one score per hybrid | planned |
-| 6 | `06_farm_features/` | Daily weather → season summaries (heat, rain, dry spells by growth stage) | planned, **needs farm files** |
-| 7 | G×E prediction, in `03_mathematical_model_GXE/` | Baseline + G×E correction per field | planned |
-| 8 | `08_ranking_report/` | Per-field ranks, stability scores, explanations | planned |
-| 9 | `09_submission/` | Retrain on all years → 2026 file | planned, **needs template** |
+| 3 | [`03_target/`](03_target/) | What the models learn: yield turned into a within-field score (z, rankit, z_adj; optional field weights) | ✅ built, tested (z chosen on the bench) |
+| 4 | [`04_bench/`](04_bench/) | Practice exams that mimic 2026 (natural, masked, new-location folds), scoring, "is it really better?" rule, run log | ✅ built, tested |
+| 5 | [`05_features/`](05_features/) | Feature tables per fold + `F2026`: DNA, farm windows, flowering timing, novelty, farm twins | ✅ built, tested (farm / flowering / twins on fake files: **need the farm files**) |
+| 6 | [`06_mathematical_model_GXE/`](06_mathematical_model_GXE/) | Statistical G×E: how big G×E is, stability, AMMI. Next: the Step-6 models (LightGBM, G×E prediction) | ✅ analysis built, tested; models planned |
+| 7 | `07_ranking_report/` | Per-field ranks, stability scores, explanations | planned |
+| 8 | `08_submission/` | Retrain on all years → 2026 file | planned, **needs template** |
 
 Shared helpers used by every step are in `common/`:
 
 - `keys.py`: hybrid / field name rules;
 - `raw_files.py`: the list of organisers' files;
 - `paths.py`: output file names;
-- `targets.py`: the training target;
+- `targets.py`: the basic within-field z-score (step 3 builds on it);
+- `kernels.py`: the Gaussian DNA kernel model and the inner out-of-fold split;
+- `novelty.py`: seen / both / one / none labels for test rows;
 - `report.py`: writes `docs/data_report.md`.
 
 The full recipe is in [`docs/training_instructions.md`](docs/training_instructions.md).

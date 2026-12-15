@@ -75,7 +75,7 @@ Plot filters, in order:
 - Commercial checks (every trait NA) dropped: 0 names (checks with no yield were already removed by filter 1).
 - Lodged plots are kept on purpose.
 
-Result: `yield_clean.parquet` 128,051 rows (Env x hybrid), 321 Envs, 6,013 hybrids; mean 9.77 Mg/ha; 40% of rows have 2+ plots.
+Result: `yield_clean.parquet` 128,051 rows (Env x hybrid), 321 Envs, 6,013 hybrids; mean 9.77 Mg/ha; 40% of rows have 2+ plots. Includes `Yield_adj` (hybrid + shrunk replicate/block effects).
 
 `env_trial_info.parquet`: 321 Envs. Flagged small (<10 hybrids): 0; flagged constant: 0; replicate agreement r median 0.44 (computable in 316 Envs); planting date from plot medians, missing in 0 Envs.
 

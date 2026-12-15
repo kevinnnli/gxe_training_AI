@@ -4,6 +4,7 @@
     python run_pipeline.py --from ~/Downloads/G2F   # copy the downloaded files in first
     python run_pipeline.py --only 2b                # run a single step
     python run_pipeline.py --until 2c               # data steps only (0 -> 2c)
+    python run_pipeline.py --only 5                 # rebuild the feature tables
     python run_pipeline.py --warn-only              # carry on while the template is still missing
 
 Each step is a standalone script, so any step can also be run on its own. The pipeline stops at
@@ -26,7 +27,10 @@ STEPS = [
     ("2a", "clean yields", "02_cleaners/clean_yield.py", [], True),
     ("2b", "clean DNA", "02_cleaners/clean_dna.py", [], True),
     ("2c", "clean farm data (meta, soil, weather, EC)", "02_cleaners/clean_farm.py", [], True),
-    ("3", "G×E analysis", "03_mathematical_model_GXE/run_gxe_analysis.py", [], False),
+    ("3", "target (summary of the variants)", "03_target/targets.py", [], False),
+    ("4", "test bench: baseline Gaussian DNA model", "04_bench/run.py", ["--model", "gauss_dna", "--no-log"], False),
+    ("5", "feature tables for every fold + F2026", "05_features/build.py", [], False),
+    ("6", "G×E analysis", "06_mathematical_model_GXE/run_gxe_analysis.py", [], False),
 ]
 
 
@@ -39,7 +43,7 @@ def main() -> int:
     ap.add_argument("--spatial", action="store_true", help="step 2a: also output Yield_adj")
     ap.add_argument("--raw-dir", help="default data/raw")
     ap.add_argument("--out-dir", help="default data/processed")
-    ap.add_argument("--only", help="run only this step (e.g. 2b)")
+    ap.add_argument("--only", help="run only this step (e.g. 2b or 5)")
     ap.add_argument("--until", help="stop after this step (e.g. 2c)")
     args = ap.parse_args()
 
@@ -57,6 +61,8 @@ def main() -> int:
         if num == "0":
             cmd += (["--from", args.source] if args.source else []) + (["--link"] if args.link else [])
             cmd += ["--warn-only"] if args.warn_only else []
+        if num == "5" and args.out_dir:
+            cmd += ["--proc-dir", args.out_dir]
         if num == "2a":
             cmd += (["--robust"] if args.robust else []) + (["--spatial"] if args.spatial else [])
         print(f"\n{'=' * 70}\nSTEP {num}: {name}   ({script})\n{'=' * 70}", flush=True)
@@ -67,7 +73,7 @@ def main() -> int:
         print(f"-- step {num} done in {time.time() - t0:.0f} s", flush=True)
         if args.until == num:
             break
-    print("\nAll steps finished. Data report: docs/data_report.md")
+    print("\nAll steps finished. Data report: docs/data_report.md; bench scores: results/bench_log.csv")
     return 0
 
 

@@ -17,22 +17,24 @@ N_SNPS = 2050
 
 
 def _hybrids(rng, n=40):
-    inbreds = [f"INB{i:03d}" for i in range(30)]
+    inbreds = [f"INB{i:03d}" for i in range(30 if n <= 40 else n)]
     testers = ["LH244", "PHZ51", "PHP02"]
     return sorted({f"{rng.choice(inbreds)}/{rng.choice(testers)}" for _ in range(n * 2)})[:n]
 
 
-def make_raw(raw: Path, seed: int = 0) -> dict:
+def make_raw(raw: Path, seed: int = 0, years: tuple = TRAIN_YEARS, n_hybrids: int = 40) -> dict:
+    """Write the fake raw files. years / n_hybrids: more of both for the step 3-5 tests."""
     rng = np.random.default_rng(seed)
     raw.mkdir(parents=True, exist_ok=True)
     (raw / "Training_Data").mkdir(exist_ok=True)
     (raw / "Testing_Data").mkdir(exist_ok=True)
-    hybs = _hybrids(rng)
+    hybs = _hybrids(rng, n_hybrids)
     effects = dict(zip(hybs, rng.normal(0, 1, len(hybs))))
+    silk_g = dict(zip(hybs, rng.normal(0, 3, len(hybs))))       # genetic flowering time
 
     # ---- trait (plot level, 26 columns) ----
     rows = []
-    train_envs = [f"{loc}_{y}" for y in TRAIN_YEARS for loc in LOCS]
+    train_envs = [f"{loc}_{y}" for y in years for loc in LOCS]
     for env in train_envs:
         y = int(env[-4:])
         env_mean = rng.normal(10, 2)
@@ -46,9 +48,10 @@ def make_raw(raw: Path, seed: int = 0) -> dict:
                              "Plot_Area_ha": 0.0007,
                              "Date_Planted": f"5/{10 + rng.integers(0, 3)}/{y % 100 if y < 2025 else y}",
                              "Date_Harvested": f"10/15/{y % 100}", "Stand_Count_plants": 70.0,
-                             "Pollen_DAP_days": 65.0, "Silk_DAP_days": 66.0, "Plant_Height_cm": 200.0,
+                             "Pollen_DAP_days": 65.0, "Silk_DAP_days": round(66 + silk_g[h] + rng.normal(0, 1), 1),
+                             "Plant_Height_cm": 200.0 + 10 * effects[h] + rng.normal(0, 5),
                              "Ear_Height_cm": 100.0, "Root_Lodging_plants": np.nan, "Stalk_Lodging_plants": 1.0,
-                             "Yield_Mg_ha": round(yld, 3), "Grain_Moisture": 18.0, "Twt_kg_m3": 750.0})
+                             "Yield_Mg_ha": round(yld, 3), "Grain_Moisture": 18.0 + rng.normal(0, 1), "Twt_kg_m3": 750.0})
         # one check, one failed stand, one wild outlier, one missing yield
         base = dict(rows[-1])
         rows.append({**base, "Hybrid": "LOCAL_CHECK_X", "Hybrid_orig_name": "LOCAL_CHECK_X", "Yield_Mg_ha": 9.0})
@@ -160,7 +163,7 @@ def make_raw(raw: Path, seed: int = 0) -> dict:
     # ---- EC (one test Env missing; one constant column; one mostly-missing column) ----
     def ec(envs):
         d = pd.DataFrame({"Env": envs})
-        for v in ("SDR", "TT", "ESW"):
+        for v in ("SDR", "TT", "ESW", "PP", "RAD", "WAT"):
             for s in ("GerEme", "EmeEnJ", "FloFla"):
                 d[f"{v}_{s}"] = rng.normal(0, 1, len(envs))
         d["CONST_GerEme"] = 1.0
