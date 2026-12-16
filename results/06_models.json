@@ -1,0 +1,40 @@
+{
+ "m1": {
+  "BENCH": 0.2426,
+  "date": "2026-12-16 00:16",
+  "module": "m1_gauss",
+  "params": {
+   "lam": 0.3
+  },
+  "run": "m1_gauss_lam0.3"
+ },
+ "m2": {
+  "BENCH": 0.2452,
+  "date": "2026-12-16 01:50",
+  "gain": 0.0023289203684356435,
+  "module": "m2_lgbm",
+  "p_better": 0.8270000000000001,
+  "params": {
+   "groups": [
+    "dna",
+    "novelty"
+   ],
+   "twin": "none",
+   "version": "m2-1"
+  },
+  "run": "m2_lgbm_dna+novelty",
+  "vs_best": "m1_gauss_lam0.3"
+ },
+ "m3": {
+  "BENCH": 0.2447,
+  "date": "2026-12-16 01:04",
+  "module": "m3_ranker",
+  "params": {
+   "k": 8,
+   "mse": 0.0,
+   "version": "m3-1",
+   "x_rel": true
+  },
+  "run": "m3_ranker_k8_nomse"
+ }
+}

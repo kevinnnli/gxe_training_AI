@@ -1,4 +1,4 @@
-"""Step 2: each statistic must recover what we planted in simulated data."""
+"""Step 3 (G x E analysis): each statistic must recover what we planted in simulated data."""
 import numpy as np
 import pandas as pd
 import pytest

@@ -1,0 +1,15 @@
+fold,rows,test_rows,features,all_nan_cols,cached,gdd_silk_med,heldout_r_gdd_to_silk,env_r_pred_silk_dap,skipped
+N2018,43875.0000,13925.0000,114.0000,0.0000,False,,,,farm: weather_daily / env_table not found (farm files not cleaned yet) | twins: needs farm features | flowering: weather_daily not found (farm files not cleaned yet)
+N2020,70602.0000,11280.0000,114.0000,0.0000,False,,,,farm: weather_daily / env_table not found (farm files not cleaned yet) | twins: needs farm features | flowering: weather_daily not found (farm files not cleaned yet)
+N2022,95975.0000,11788.0000,114.0000,0.0000,False,,,,farm: weather_daily / env_table not found (farm files not cleaned yet) | twins: needs farm features | flowering: weather_daily not found (farm files not cleaned yet)
+N2024,117423.0000,9914.0000,114.0000,0.0000,False,,,,farm: weather_daily / env_table not found (farm files not cleaned yet) | twins: needs farm features | flowering: weather_daily not found (farm files not cleaned yet)
+M2019,47126.0000,15447.0000,114.0000,0.0000,False,,,,farm: weather_daily / env_table not found (farm files not cleaned yet) | twins: needs farm features | flowering: weather_daily not found (farm files not cleaned yet)
+M2021,72236.0000,13585.0000,114.0000,0.0000,False,,,,farm: weather_daily / env_table not found (farm files not cleaned yet) | twins: needs farm features | flowering: weather_daily not found (farm files not cleaned yet)
+M2023,93047.0000,11534.0000,114.0000,0.0000,False,,,,farm: weather_daily / env_table not found (farm files not cleaned yet) | twins: needs farm features | flowering: weather_daily not found (farm files not cleaned yet)
+M2025,113914.0000,10628.0000,114.0000,0.0000,False,,,,farm: weather_daily / env_table not found (farm files not cleaned yet) | twins: needs farm features | flowering: weather_daily not found (farm files not cleaned yet)
+NL2024_1,92658.0000,1502.0000,114.0000,0.0000,False,,,,farm: weather_daily / env_table not found (farm files not cleaned yet) | twins: needs farm features | flowering: weather_daily not found (farm files not cleaned yet)
+NL2024_2,95686.0000,2036.0000,114.0000,0.0000,False,,,,farm: weather_daily / env_table not found (farm files not cleaned yet) | twins: needs farm features | flowering: weather_daily not found (farm files not cleaned yet)
+NL2024_3,97422.0000,1447.0000,114.0000,0.0000,False,,,,farm: weather_daily / env_table not found (farm files not cleaned yet) | twins: needs farm features | flowering: weather_daily not found (farm files not cleaned yet)
+NL2024_4,89542.0000,2843.0000,114.0000,0.0000,False,,,,farm: weather_daily / env_table not found (farm files not cleaned yet) | twins: needs farm features | flowering: weather_daily not found (farm files not cleaned yet)
+NL2024_5,94214.0000,1650.0000,114.0000,0.0000,False,,,,farm: weather_daily / env_table not found (farm files not cleaned yet) | twins: needs farm features | flowering: weather_daily not found (farm files not cleaned yet)
+F2026,,,,,,,,,template not found
