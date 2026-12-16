@@ -1,4 +1,52 @@
-# Step 6: Mathematical G×E model
+# Step 6: G×E models
+
+This folder has two parts:
+- **Part A: the prediction models M1–M4** that make the 2026 scores (spec `STEPS_6_7_8_SPEC.md`);
+- **Part B: the statistical G×E analysis** (how big G×E is, stability, AMMI), further down.
+
+## Part A: prediction models
+
+Every model is one function, `fit_predict(train_df, test_df, ctx) -> one score per test row`. It is
+judged on the step-4 bench and kept only if it beats the current best (gain > 0, `p_better` ≥ 0.90).
+Models predict a **within-field score**, never Mg/ha; that conversion happens at the very end.
+
+| File | Model | Idea |
+|---|---|---|
+| `m1_gauss.py` | M1 Gaussian DNA | Hybrids with similar DNA yield alike. Same score in every field: pure G |
+| `m2_lgbm.py` | M2 LightGBM | Trees on all step-5 features, so "this DNA" × "this farm's weather" can interact (G×E) |
+| `m3_ranker.py` | M3 PyTorch ranker | Learns a DNA profile and a farm profile; trained directly on the within-field Pearson |
+| `m4_reaction_norm.py` | M4 reaction norm | Ridge on DNA-kernel features × farm PCs: the classic statistical G×E model, compressed |
+| `mcommon.py` | shared | inner validation, seed averaging, feature-table access, `predict_2026()` |
+| `registry.py` | shared | `results/06_models.json`: the chosen run of each model, for step 8 |
+
+Rules every model follows:
+- **Inner validation:** settings (number of trees, epochs, the small tuning grid, ridge alpha) are
+  picked on the **latest even training year** of each fold (N2024 → 2022), scored by mean
+  within-field r, then the model is refitted on all training years. The test year is never used.
+- **Seeds:** M2 and M3 run 5 seeds (42–46); the prediction is the mean of the seeds' within-field
+  z-scores. M1 and M4 are deterministic.
+- **Outputs:** bench OOF → `outputs/bench/oof/<run>.parquet`; 2026 → `outputs/preds_2026/<run>.parquet`
+  (`row_id, Env, Hybrid_canon, score`, every template row, no NaN).
+
+Run order: `m1_gauss.py` → `m2_lgbm.py --ablation --twin --flw-only` → `m3_ranker.py --variants`
+→ (`m4_reaction_norm.py`, needs the farm features) → step 7/8.
+
+### Results on the real data (features: DNA + novelty; farm files not in yet)
+
+| Run | BENCH | 2026-weighted | new farms | Notes |
+|---|---|---|---|---|
+| M1 Gaussian DNA, λ 0.3 | 0.2426 | 0.2773 | 0.2927 | λ 0.1 (0.2401) and 1.0 (0.2370) both lose. Old 75%-hidden folds: 0.2464 (prototype reproduced) |
+| M2 LightGBM, DNA + novelty | 0.2452 | 0.2845 | 0.2953 | +0.0023 vs M1, p 0.83: not significant alone. Novelty features kept (removing them costs 0.0034, p 0.99) |
+| M3 ranker, no MSE term | 0.2447 | 0.2856 | 0.3064 | beats the base M3 with MSE (0.2428) with p 1.00 |
+| M4 | — | — | — | needs the farm features |
+
+The DNA score dominates M2 (43% of the gain; top 30 in `results/06_m2_importance.csv`). The
+models are only partly alike (per-field correlation 0.86–0.92), which is why blending helps
+(step 8: M2 + M3 = 0.2519, plus shrinkage 0.2544). Spec M1 variants (b)/(c), a teammate's
+multi-kernel model, are not built: this project builds its own models. Twin weights (M2), the
+k / x_rel variants (M3), the `flw_*` check and M4 wait for the farm files.
+
+## Part B: statistical G×E analysis
 
 **Input:** `data/processed/yield_clean.parquet` and `env_trial_info.parquet` from step 2a. The within-field
 z-score target comes from `common/targets.py` (the same `z` that step 3 chose).

@@ -28,9 +28,9 @@ This copies the files into `data/raw/`, takes an inventory, then runs every step
 | 3 | [`03_target/`](03_target/) | What the models learn: yield turned into a within-field score (z, rankit, z_adj; optional field weights) | ✅ built, tested (z chosen on the bench) |
 | 4 | [`04_bench/`](04_bench/) | Practice exams that mimic 2026 (natural, masked, new-location folds), scoring, "is it really better?" rule, run log | ✅ built, tested |
 | 5 | [`05_features/`](05_features/) | Feature tables per fold + `F2026`: DNA, farm windows, flowering timing, novelty, farm twins | ✅ built, tested (farm / flowering / twins on fake files: **need the farm files**) |
-| 6 | [`06_mathematical_model_GXE/`](06_mathematical_model_GXE/) | Statistical G×E: how big G×E is, stability, AMMI. Next: the Step-6 models (LightGBM, G×E prediction) | ✅ analysis built, tested; models planned |
-| 7 | `07_ranking_report/` | Per-field ranks, stability scores, explanations | planned |
-| 8 | `08_submission/` | Retrain on all years → 2026 file | planned, **needs template** |
+| 6 | [`06_mathematical_model_GXE/`](06_mathematical_model_GXE/) | Prediction models M1 Gaussian DNA, M2 LightGBM, M3 PyTorch ranker, M4 reaction norm (needs farm files); plus the statistical G×E analysis | ✅ built, tested |
+| 7 | [`07_shrinkage/`](07_shrinkage/) | Safety: pull the scores of very unfamiliar hybrids toward the field average (fitted, kept only if the bench agrees) | ✅ built, tested |
+| 8 | [`08_ensemble/`](08_ensemble/) | Blend the models (per-field z-scores, equal weights unless proven otherwise), then the submission file + checker | ✅ built, tested; submission **needs template** |
 
 Shared helpers used by every step are in `common/`:
 

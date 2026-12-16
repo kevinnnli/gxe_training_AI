@@ -5,6 +5,7 @@
     python run_pipeline.py --only 2b                # run a single step
     python run_pipeline.py --until 2c               # data steps only (0 -> 2c)
     python run_pipeline.py --only 5                 # rebuild the feature tables
+    python run_pipeline.py --only 8                 # re-blend after a model changed
     python run_pipeline.py --warn-only              # carry on while the template is still missing
 
 Each step is a standalone script, so any step can also be run on its own. The pipeline stops at
@@ -31,6 +32,12 @@ STEPS = [
     ("4", "test bench: baseline Gaussian DNA model", "04_bench/run.py", ["--model", "gauss_dna", "--no-log"], False),
     ("5", "feature tables for every fold + F2026", "05_features/build.py", [], False),
     ("6", "G×E analysis", "06_mathematical_model_GXE/run_gxe_analysis.py", [], False),
+    ("6a", "M1 Gaussian DNA model", "06_mathematical_model_GXE/m1_gauss.py", [], False),
+    ("6b", "M2 LightGBM (+ feature-group ablation)", "06_mathematical_model_GXE/m2_lgbm.py",
+     ["--ablation", "--twin", "--flw-only"], False),
+    ("6c", "M3 PyTorch ranker", "06_mathematical_model_GXE/m3_ranker.py", [], False),
+    ("6d", "M4 reaction norm (skips itself without farm features)", "06_mathematical_model_GXE/m4_reaction_norm.py", [], False),
+    ("8", "blend + shrinkage (step 7 inside)", "08_ensemble/blend.py", [], False),
 ]
 
 

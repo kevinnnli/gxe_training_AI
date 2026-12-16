@@ -54,6 +54,7 @@ class Fold:
     hidden_locations: list = field(default_factory=list)
     mix: dict = field(default_factory=dict)
     note: str = ""
+    data_sig: str = ""              # which yield_clean / template the fold was drawn from
 
     def split(self, df: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
         """(train rows, test rows) of yield_clean for this fold."""
@@ -224,6 +225,49 @@ def make_folds(df: pd.DataFrame, which: str = "main", template: pd.DataFrame | N
     if save:
         for f in folds:
             f.save(folder)
+    return folds
+
+
+def data_signature(df: pd.DataFrame, template: pd.DataFrame | None) -> str:
+    """Short fingerprint of the data a fold set was drawn from (rows, Envs, hybrids, template)."""
+    import hashlib
+    parts = [len(df), df["Env"].nunique(), df["Hybrid_canon"].nunique(),
+             ",".join(sorted(map(str, df["Year"].astype(int).unique()))),
+             0 if template is None else len(template),
+             "" if template is None else ",".join(sorted(template["Location"].astype(str).unique()))]
+    return hashlib.sha256("|".join(map(str, parts)).encode()).hexdigest()[:12]
+
+
+def get_folds(df: pd.DataFrame, which: str = "main", template: pd.DataFrame | None = None,
+              folder: Path = FOLD_DIR, verbose: bool = True) -> list[Fold]:
+    """The saved folds of this set (outputs/bench/folds/*.json), so every model and every feature
+    table uses exactly the same folds. Drawn (and saved) only when missing or when the data changed."""
+    folder = Path(folder)
+    sig = data_signature(df, template)
+    years = set(df["Year"].astype(int))
+    if which == "main":
+        names = [f"N{y}" for y in NATURAL if y in years] + [f"M{y}" for y in MASKED if y in years]
+        paths = [folder / f"{n}.json" for n in names]
+    elif which == "legacy":
+        names = [f"N{y}" for y in NATURAL if y in years] + [f"L{y}" for y in MASKED if y in years]
+        paths = [folder / f"{n}.json" for n in names]
+    elif which == "newloc":
+        paths = sorted(folder.glob(f"NL{NEWLOC_YEAR}_*.json"), key=lambda q: int(q.stem.split("_")[-1]))
+    else:
+        raise ValueError("which must be main, newloc or legacy")
+    if paths and all(q.exists() for q in paths):
+        folds = [Fold.load(q) for q in paths]
+        if all(f.data_sig == sig for f in folds):
+            return folds
+        if verbose:
+            print(f"folds ({which}): the data changed since they were drawn; drawing them again")
+    if which == "newloc":
+        for q in folder.glob(f"NL{NEWLOC_YEAR}_*.json"):
+            q.unlink()
+    folds = make_folds(df, which, template, save=False)
+    for f in folds:
+        f.data_sig = sig
+        f.save(folder)
     return folds
 
 

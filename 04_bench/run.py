@@ -50,7 +50,8 @@ def load_ctx(proc: Path = PROCESSED_DIR, seed: int = SEED) -> dict:
     def opt(name):
         p = proc / name
         return pd.read_parquet(p) if p.exists() else None
-    return {"seed": seed, "proc_dir": proc, "dna_std": opt(DNA_STD), "dna_raw01": opt(DNA_RAW01),
+    return {"seed": seed, "proc_dir": proc, "feat_dir": proc / "features", "dna_std": opt(DNA_STD),
+            "dna_raw01": opt(DNA_RAW01),
             "env_table": opt(ENV_TABLE), "weather_daily": opt(WEATHER_DAILY), "env_ec": opt(ENV_EC),
             "env_trial_info": opt(ENV_TRIAL_INFO), "template_keys": opt(TEMPLATE_KEYS)}
 
@@ -106,11 +107,26 @@ def run_bench(fit_predict, name: str, params: dict | None = None, folds: str = "
     params = dict(params or {})
     ctx = ctx if ctx is not None else load_ctx()
     yc = yc if yc is not None else pd.read_parquet(Path(ctx["proc_dir"]) / YIELD_CLEAN)
-    fold_list = F.make_folds(yc, folds, ctx.get("template_keys"), folder=fold_dir)
+    fold_list = F.get_folds(yc, folds, ctx.get("template_keys"), folder=fold_dir)
     oof = _run_folds(fit_predict, fold_list, yc, ctx, params)
+    nl = None
+    if newloc and folds == "main":
+        nl_folds = F.get_folds(yc, "newloc", ctx.get("template_keys"), folder=fold_dir)
+        if nl_folds:
+            nl = _run_folds(fit_predict, nl_folds, yc, ctx, params)
+    return score_oof(oof, name, params, fold_list, folds, nl, compare_to, notes, log, oof_dir, log_path,
+                     verbose, (time.time() - t0) / 60)
+
+
+def score_oof(oof: pd.DataFrame, name: str, params: dict, fold_list: list, folds: str = "main",
+              nl: pd.DataFrame | None = None, compare_to: str | None = None, notes: str = "",
+              log: bool = True, oof_dir: Path = OOF_DIR, log_path: Path = LOG, verbose: bool = True,
+              runtime_min: float = 0.0) -> dict:
+    """Score a set of OOF predictions (from a model, a blend or a post-processing step), save them,
+    compare with an earlier run and log one row. oof: fold, Env, Hybrid_canon, novelty, truth, pred."""
+    oof_dir = Path(oof_dir)
     oof_dir.mkdir(parents=True, exist_ok=True)
     oof.to_parquet(oof_dir / f"{name}.parquet", index=False)
-
     rows = []
     for f in fold_list:
         d = oof[oof.fold == f.name]
@@ -123,14 +139,10 @@ def run_bench(fit_predict, name: str, params: dict | None = None, folds: str = "
     bench = float(table["r"].mean())
     cat_all = S.category_r(oof)
     s26 = S.score_2026w(cat_all)
-
     nl_r = np.nan
-    if newloc and folds == "main":
-        nl_folds = F.make_folds(yc, "newloc", ctx.get("template_keys"), folder=fold_dir)
-        if nl_folds:
-            nl = _run_folds(fit_predict, nl_folds, yc, ctx, params)
-            nl.to_parquet(oof_dir / f"{name}__newloc.parquet", index=False)
-            nl_r = float(S.env_r(nl).mean())
+    if nl is not None and len(nl):
+        nl.to_parquet(oof_dir / f"{name}__newloc.parquet", index=False)
+        nl_r = float(S.env_r(nl).mean())
 
     cmp = {}
     if compare_to:
@@ -142,10 +154,10 @@ def run_bench(fit_predict, name: str, params: dict | None = None, folds: str = "
 
     result = {"name": name, "params": params, "folds": folds, "BENCH": bench, "score_2026w": s26,
               "per_fold": table, "category_r": cat_all, "newloc_r": nl_r, "compare": cmp,
-              "runtime_min": (time.time() - t0) / 60}
+              "runtime_min": runtime_min, "oof": oof}
     if verbose:
         pd.set_option("display.width", 200)
-        print(f"\n=== {name}  {json.dumps(params)}  folds={folds} ===")
+        print(f"\n=== {name}  {json.dumps(params, default=str)}  folds={folds} ===")
         print(table.round(3).to_string(index=False))
         print(f"BENCH = {bench:.4f} | score_2026w = {s26:.4f} | "
               + " ".join(f"r_{c}={cat_all[c]:.3f}" for c in CATEGORIES)
@@ -157,13 +169,14 @@ def run_bench(fit_predict, name: str, params: dict | None = None, folds: str = "
         per = dict(zip(table["fold"], table["r"]))
         row = {"date": dt.datetime.now().strftime("%Y-%m-%d %H:%M"), "author": _author(),
                "machine": platform.node(), "git_commit": _git(), "model": name,
-               "params_json": json.dumps(params, sort_keys=True), "target_kind": params.get("target", "z"),
+               "params_json": json.dumps(params, sort_keys=True, default=str),
+               "target_kind": params.get("target", "z"),
                "fold_set": folds, "BENCH": bench, "score_2026w": s26,
                **{f"fold_{n}_r": per.get(n, per.get("L" + n[1:]) if n.startswith("M") else per.get(n, ""))
                   for n in MAIN_NAMES},
                **{f"r_{c}": cat_all[c] for c in CATEGORIES}, "newloc_r": nl_r,
                "compared_to": compare_to or "", "gain": cmp.get("gain", ""), "p_better": cmp.get("p_better", ""),
-               "kept": cmp.get("kept", "") if cmp else "", "runtime_min": round(result["runtime_min"], 2),
+               "kept": cmp.get("kept", "") if cmp else "", "runtime_min": round(runtime_min, 2),
                "notes": (notes + ("; " if notes else "") + "M columns hold the L (75% hidden) folds"
                          if folds == "legacy" else notes)}
         append_log(row, log_path)

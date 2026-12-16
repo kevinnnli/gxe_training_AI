@@ -116,7 +116,7 @@ hy = train.groupby("Hybrid_canon").z.agg(["mean", "size"])
 
 Pick settings such as `lam` from the bench, never from the EvalAI leaderboard.
 
-## 9. Add the farm (G×E), once the farm files are in
+## 9. Add the farm (G×E), once the farm files are in (built: `05_features/`, models in `06_mathematical_model_GXE/`)
 
 `06_mathematical_model_GXE/` already holds the statistical G×E analysis (variance split, stability,
 AMMI). Its report, `results/06_gxe_report.md`, estimates how much G×E could add. The G×E
@@ -143,7 +143,7 @@ only if OVERALL goes up.
 4. **Ensemble:** z-score each model's predictions within each Env, then average them with equal
    weights.
 
-## 10. Final model and submission
+## 10. Final model and submission (built: `07_shrinkage/`, `08_ensemble/blend.py`, `08_ensemble/final.py`)
 
 1. Retrain on all of 2014–2025 with the chosen settings.
 2. Predict every row of the template.

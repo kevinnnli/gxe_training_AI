@@ -148,6 +148,31 @@ def template_test(tmpl: pd.DataFrame) -> pd.DataFrame:
     return t.drop_duplicates(["Env", "Hybrid_canon"])[[c for c in TEST_COLS if c in t.columns]].reset_index(drop=True)
 
 
+NOVELTY_COLS = ["sim_max", "sim_top5", "parents_seen", "is_seen"]
+TWIN_COLS = ["env_novelty"]
+
+
+def feature_groups(columns) -> dict:
+    """Feature column -> the builder that made it: dna (5a), farm (5b), flowering (5c),
+    novelty (5d), twins (5e). Step-6 models use it to switch builders on and off."""
+    fl = set(flowering.COLUMNS)
+    out = {}
+    for c in columns:
+        if c in KEY:
+            continue
+        if c.startswith("dna_") or c in ("het_rate", "tester") or c.startswith(("parent1_", "parent2_", "parent_dna")):
+            out[c] = "dna"
+        elif c in fl:
+            out[c] = "flowering"
+        elif c in NOVELTY_COLS:
+            out[c] = "novelty"
+        elif c in TWIN_COLS:
+            out[c] = "twins"
+        else:
+            out[c] = "farm"
+    return out
+
+
 def load_features(name: str, feat_dir: Path = FEAT_DIR) -> pd.DataFrame:
     """For Step-6 models: the feature table of one fold (or 'F2026')."""
     return pd.read_parquet(Path(feat_dir) / f"{name}.parquet")
@@ -159,11 +184,13 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--only", help="build one fold (e.g. M2021 or F2026)")
     ap.add_argument("--proc-dir", type=Path, default=PROCESSED_DIR)
     ap.add_argument("--results-dir", type=Path, default=RESULTS_DIR)
+    ap.add_argument("--fold-dir", type=Path, help="saved bench folds (default outputs/bench/folds)")
     a = ap.parse_args(argv)
     ctx = load_ctx(a.proc_dir)
     yc = pd.read_parquet(a.proc_dir / YIELD_CLEAN)
     tmpl = ctx["template_keys"]
-    fold_list = F.make_folds(yc, "main", tmpl, save=False) + F.make_folds(yc, "newloc", tmpl, save=False)
+    fold_dir = a.fold_dir or (F.FOLD_DIR if a.proc_dir == PROCESSED_DIR else a.proc_dir / "folds")
+    fold_list = F.get_folds(yc, "main", tmpl, fold_dir) + F.get_folds(yc, "newloc", tmpl, fold_dir)
     rep, oof_rows = [], []
     jobs = [(f.name, f) for f in fold_list] + [("F2026", None)]
     for name, f in jobs:
@@ -179,7 +206,7 @@ def main(argv: list[str] | None = None) -> int:
             truth = None
         else:
             train, test = f.split(yc)
-            fold_def = {k: v for k, v in f.__dict__.items() if k != "mix"}
+            fold_def = {k: v for k, v in f.__dict__.items() if k not in ("mix", "data_sig")}
             truth = test
         table, info = build_fold(name, train, test, {**ctx, "feat_dir": a.proc_dir / "features"}, fold_def,
                                  a.force, truth)

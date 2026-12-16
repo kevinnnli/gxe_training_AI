@@ -1,0 +1,67 @@
+{
+ "blend": "blend_m2+m3",
+ "models": [
+  {
+   "slot": "m2",
+   "run": "m2_lgbm_dna+novelty",
+   "module": "m2_lgbm",
+   "params": {
+    "groups": [
+     "dna",
+     "novelty"
+    ],
+    "twin": "none",
+    "version": "m2-1"
+   },
+   "BENCH": 0.2452
+  },
+  {
+   "slot": "m3",
+   "run": "m3_ranker_k8_nomse",
+   "module": "m3_ranker",
+   "params": {
+    "k": 8,
+    "mse": 0.0,
+    "version": "m3-1",
+    "x_rel": true
+   },
+   "BENCH": 0.2447
+  }
+ ],
+ "weights": {
+  "m2_lgbm_dna+novelty": 0.5,
+  "m3_ranker_k8_nomse": 0.5
+ },
+ "weights_adopted": "equal",
+ "BENCH_blend": 0.2519,
+ "BENCH_best_single": 0.2452,
+ "blend_vs_best_single": {
+  "gain": 0.006404116267314709,
+  "lo90": 0.004171577619107165,
+  "hi90": 0.008541264478630003,
+  "p_better": 1.0,
+  "n_env": 213,
+  "kept": true
+ },
+ "shrink": {
+  "b0": -20.799882043742436,
+  "b1": 96.64961730081181,
+  "b2": 0.9134535786202401,
+  "b3": 39.99996925549334,
+  "b4": 0.0
+ },
+ "shrink_bench": 0.2544,
+ "shrink_kept": true,
+ "selection_notes": [
+  {
+   "model": "m3_ranker_k8_nomse",
+   "action": "added",
+   "why": "alone p 0.36, lift +0.0064 p 1.00"
+  },
+  {
+   "model": "m1_gauss_lam0.3",
+   "action": "left out",
+   "why": "alone p 0.17, lift +0.0010 p 0.84"
+  }
+ ]
+}
